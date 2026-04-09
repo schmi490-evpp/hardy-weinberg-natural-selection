@@ -1,0 +1,773 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hardy-Weinberg Bean Lab Simulation</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    font-size: 16px;
+    line-height: 1.6;
+    color: #1a1a1a;
+    background: #f5f5f3;
+    min-height: 100vh;
+  }
+  .app-wrap {
+    max-width: 860px;
+    margin: 0 auto;
+    padding: 1.5rem 1rem 3rem;
+  }
+  h1 {
+    font-size: 20px;
+    font-weight: 600;
+    margin-bottom: 4px;
+    color: #1a1a1a;
+  }
+  .subtitle {
+    font-size: 14px;
+    color: #666;
+    margin-bottom: 1.5rem;
+  }
+  .tab-bar {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 1.5rem;
+    border-bottom: 1px solid #ddd;
+    padding-bottom: 0.75rem;
+  }
+  .tab-btn {
+    padding: 7px 16px;
+    border-radius: 8px;
+    border: 1px solid #ccc;
+    background: transparent;
+    cursor: pointer;
+    font-size: 13px;
+    color: #555;
+    transition: background 0.15s, color 0.15s;
+  }
+  .tab-btn:hover { background: #eee; }
+  .tab-btn.active {
+    background: #fff;
+    color: #1a1a1a;
+    font-weight: 500;
+    border-color: #888;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+  }
+  .section { display: none; }
+  .section.active { display: block; }
+  .card {
+    background: #fff;
+    border: 1px solid #e0e0e0;
+    border-radius: 12px;
+    padding: 1rem 1.25rem;
+    margin-bottom: 1rem;
+  }
+  .card-title {
+    font-size: 14px;
+    font-weight: 600;
+    margin-bottom: 0.75rem;
+    color: #1a1a1a;
+  }
+  .label-text { font-size: 13px; color: #666; margin-bottom: 4px; }
+  .metric-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin-bottom: 1rem;
+  }
+  .metric {
+    background: #f5f5f3;
+    border-radius: 8px;
+    padding: 0.75rem 1rem;
+    text-align: center;
+  }
+  .metric .m-label { font-size: 12px; color: #666; margin-bottom: 2px; }
+  .metric .m-value { font-size: 22px; font-weight: 600; color: #1a1a1a; }
+
+  /* Bean cup */
+  .bean-cup-wrap { display: flex; flex-direction: column; align-items: center; margin-bottom: 0.75rem; }
+  .bean-cup {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    width: 190px;
+    min-height: 160px;
+    border: 2px solid #bbb;
+    border-top: none;
+    border-radius: 0 0 70px 70px / 0 0 35px 35px;
+    padding: 10px;
+    background: #fafafa;
+    align-content: flex-start;
+  }
+  .bean {
+    width: 15px;
+    height: 11px;
+    border-radius: 50%;
+    display: inline-block;
+    flex-shrink: 0;
+  }
+  .bean.brown { background: #7B3F00; }
+  .bean.white { background: #d0d0d0; border: 1px solid #aaa; }
+  .bean.brown-sel { background: #7B3F00; outline: 2px solid #e6b800; outline-offset: 1px; }
+  .bean.white-sel { background: #d0d0d0; border: 1px solid #aaa; outline: 2px solid #e6b800; outline-offset: 1px; }
+  .cup-label { font-size: 12px; color: #888; margin-top: 6px; text-align: center; }
+
+  /* Draw area */
+  .draw-panel {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    padding: 0.75rem 0;
+  }
+  .drawn-beans {
+    display: flex;
+    gap: 14px;
+    align-items: center;
+    min-height: 44px;
+  }
+  .drawn-bean {
+    width: 40px;
+    height: 30px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+  .drawn-bean.brown { background: #7B3F00; }
+  .drawn-bean.white { background: #d0d0d0; border: 1.5px solid #aaa; }
+  .geno-label {
+    font-size: 22px;
+    font-weight: 600;
+    min-height: 30px;
+    color: #1a1a1a;
+  }
+  .selection-note {
+    font-size: 13px;
+    min-height: 18px;
+    text-align: center;
+    max-width: 260px;
+  }
+
+  /* Buttons */
+  .draw-btn {
+    padding: 10px 30px;
+    border-radius: 8px;
+    border: 1px solid #bbb;
+    background: #fff;
+    cursor: pointer;
+    font-size: 15px;
+    font-weight: 500;
+    color: #1a1a1a;
+    transition: background 0.15s;
+  }
+  .draw-btn:hover { background: #f0f0f0; }
+  .draw-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+  .next-btn {
+    padding: 10px 28px;
+    border-radius: 8px;
+    border: 1px solid #185FA5;
+    background: #fff;
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: 500;
+    color: #185FA5;
+    transition: background 0.15s;
+  }
+  .next-btn:hover { background: #e8f1fb; }
+  .next-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+  .reset-btn {
+    padding: 8px 18px;
+    border-radius: 8px;
+    border: 1px solid #ccc;
+    background: transparent;
+    cursor: pointer;
+    font-size: 13px;
+    color: #666;
+  }
+  .reset-btn:hover { background: #f0f0f0; }
+
+  /* Progress */
+  .progress-wrap { height: 6px; background: #eee; border-radius: 3px; margin-bottom: 0.75rem; }
+  .progress-bar { height: 6px; border-radius: 3px; background: #185FA5; transition: width 0.2s; }
+
+  /* Tally */
+  .tally-row { display: flex; gap: 12px; align-items: center; margin-bottom: 8px; }
+  .tally-gt { font-size: 15px; font-weight: 600; width: 34px; color: #1a1a1a; }
+  .tally-marks { font-family: monospace; font-size: 18px; color: #333; min-width: 120px; letter-spacing: 2px; }
+  .tally-count { font-size: 14px; color: #888; width: 28px; }
+
+  /* Info boxes */
+  .info-box {
+    background: #e8f1fb;
+    border-radius: 8px;
+    padding: 0.75rem 1rem;
+    margin-bottom: 1rem;
+    font-size: 14px;
+    color: #0C447C;
+    line-height: 1.5;
+  }
+  .warn-box {
+    background: #fff8e6;
+    border-radius: 8px;
+    padding: 0.75rem 1rem;
+    margin-bottom: 1rem;
+    font-size: 14px;
+    color: #7a4f00;
+    line-height: 1.5;
+  }
+  .success-box {
+    background: #eaf3de;
+    border-radius: 8px;
+    padding: 0.75rem 1rem;
+    margin-bottom: 1rem;
+    font-size: 14px;
+    color: #27500A;
+    line-height: 1.5;
+  }
+
+  /* Tables */
+  .data-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .data-table th {
+    text-align: left;
+    padding: 7px 10px;
+    border-bottom: 1px solid #ddd;
+    font-weight: 500;
+    color: #666;
+    font-size: 13px;
+  }
+  .data-table td {
+    padding: 7px 10px;
+    border-bottom: 1px solid #f0f0f0;
+    color: #1a1a1a;
+  }
+  .data-table tr:last-child td { border-bottom: none; }
+
+  /* Layout */
+  .two-col {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+  }
+  @media (max-width: 580px) {
+    .two-col { grid-template-columns: 1fr; }
+    .metric-grid { grid-template-columns: repeat(3, 1fr); }
+    .tab-btn { font-size: 12px; padding: 6px 12px; }
+  }
+
+  .gen-status {
+    font-size: 13px;
+    color: #666;
+    margin-bottom: 8px;
+  }
+  .btn-row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 0.5rem; }
+
+  .pool-count-label {
+    font-size: 12px;
+    color: #888;
+    text-align: center;
+    margin-top: 4px;
+  }
+
+  .note-text { font-size: 12px; color: #999; text-align: center; margin-top: 6px; }
+
+  /* Expected table accent rows */
+  .data-table td.muted { color: #888; font-size: 13px; }
+  .data-table td.strong { font-weight: 500; }
+</style>
+</head>
+<body>
+<div class="app-wrap">
+  <h1>Hardy-Weinberg Bean Lab</h1>
+  <p class="subtitle">Fox population genetics simulation — 50 B alleles (brown) + 50 b alleles (white) | 50 individuals per generation | 10 generations</p>
+
+  <div class="tab-bar">
+    <button class="tab-btn active" onclick="switchTab('intro')">Setup &amp; Tables</button>
+    <button class="tab-btn" onclick="switchTab('ex1')">Exercise 1 — With Replacement</button>
+    <button class="tab-btn" onclick="switchTab('ex2')">Exercise 2 — Natural Selection</button>
+    <button class="tab-btn" onclick="switchTab('results')">All Results</button>
+  </div>
+
+  <!-- INTRO -->
+  <div class="section active" id="sec-intro">
+
+    <div class="card">
+      <p class="card-title">Gene pool — your virtual bean cup</p>
+      <div class="bean-cup-wrap">
+        <div class="bean-cup" id="setup-cup"></div>
+        <p class="cup-label">50 brown beans (B allele) &nbsp;+&nbsp; 50 white beans (b allele) = 100 alleles total</p>
+      </div>
+      <p style="font-size:13px;color:#555;line-height:1.6;">
+        Each bean represents one allele in a fox population. Brown = dominant B (brown fur). White = recessive b (white fur).
+        Drawing 2 beans at random represents one fox's genotype.
+      </p>
+    </div>
+
+    <div class="card">
+      <p class="card-title">Data Table 1 — Gene pool questions</p>
+      <table class="data-table">
+        <tbody>
+          <tr><td style="color:#555;">1. How many alleles does a diploid organism have?</td><td class="strong">2</td></tr>
+          <tr><td style="color:#555;">2. How many diploid individuals exist in this population?</td><td class="strong">50</td></tr>
+          <tr><td style="color:#555;">3. Allelic frequency of B (p)</td><td class="strong">0.50</td></tr>
+          <tr><td style="color:#555;">4. Allelic frequency of b (q)</td><td class="strong">0.50</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <p class="card-title">Data Table 2 — Genotypes &amp; phenotypes</p>
+      <table class="data-table">
+        <thead><tr><th>Genotype</th><th>Beans drawn</th><th>Phenotype</th></tr></thead>
+        <tbody>
+          <tr><td class="strong">BB</td><td>2 brown</td><td>Brown fur (homozygous dominant)</td></tr>
+          <tr><td class="strong">Bb</td><td>1 brown + 1 white</td><td>Brown fur (heterozygous)</td></tr>
+          <tr><td class="strong">bb</td><td>2 white</td><td>White fur (homozygous recessive)</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <p class="card-title">Data Table 3 — Expected values (Hardy-Weinberg equation)</p>
+      <p style="font-size:13px;color:#666;margin-bottom:0.75rem;">p = 0.50, q = 0.50 &nbsp;|&nbsp; p² + 2pq + q² = 1 &nbsp;|&nbsp; Population = 50 individuals</p>
+      <table class="data-table">
+        <thead><tr><th></th><th>BB (p²)</th><th>Bb (2pq)</th><th>bb (q²)</th></tr></thead>
+        <tbody>
+          <tr><td class="muted">Expected frequency</td><td>0.25</td><td>0.50</td><td>0.25</td></tr>
+          <tr><td class="muted">Expected # of individuals</td><td>12.5</td><td>25</td><td>12.5</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <button class="next-btn" onclick="switchTab('ex1'); initEx1();">Begin Exercise 1 →</button>
+  </div>
+
+  <!-- EXERCISE 1 -->
+  <div class="section" id="sec-ex1">
+    <div class="info-box">
+      <strong>Sampling with replacement</strong> — after drawing 2 beans, both are returned to the cup. Every draw is independent, and allele frequencies stay the same. This models Hardy-Weinberg equilibrium.
+    </div>
+
+    <div class="two-col">
+      <div>
+        <div class="card">
+          <p class="card-title">Gene pool</p>
+          <div class="bean-cup-wrap">
+            <div class="bean-cup" id="ex1-cup"></div>
+            <p class="cup-label">100 alleles — always restored after each draw</p>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="card">
+          <p class="card-title">Generation <span id="ex1-gen-num">1</span></p>
+          <p class="gen-status">Individual <span id="ex1-ind-num">0</span> of 50</p>
+          <div class="progress-wrap"><div class="progress-bar" id="ex1-progress" style="width:0%"></div></div>
+          <div class="draw-panel">
+            <div class="drawn-beans" id="ex1-drawn">
+              <span style="font-size:13px;color:#999;">Press draw to pick 2 beans</span>
+            </div>
+            <div class="geno-label" id="ex1-geno-label"></div>
+            <button class="draw-btn" id="ex1-draw-btn" onclick="drawEx1()">Draw 2 beans</button>
+            <p class="note-text">Both beans are returned after each draw</p>
+          </div>
+        </div>
+
+        <div class="card">
+          <p class="card-title">Tally — generation <span id="ex1-gen-tally">1</span></p>
+          <div class="tally-row"><span class="tally-gt">BB</span><span class="tally-marks" id="ex1-tally-BB"></span><span class="tally-count" id="ex1-n-BB">0</span></div>
+          <div class="tally-row"><span class="tally-gt">Bb</span><span class="tally-marks" id="ex1-tally-Bb"></span><span class="tally-count" id="ex1-n-Bb">0</span></div>
+          <div class="tally-row"><span class="tally-gt">bb</span><span class="tally-marks" id="ex1-tally-bb"></span><span class="tally-count" id="ex1-n-bb">0</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="ex1-next-wrap" style="display:none;margin-bottom:1rem;">
+      <div class="success-box" id="ex1-gen-summary"></div>
+      <div class="btn-row">
+        <button class="next-btn" id="ex1-next-btn" onclick="nextGenEx1()">Next generation →</button>
+        <button class="reset-btn" onclick="initEx1()">Reset exercise 1</button>
+      </div>
+    </div>
+
+    <div class="card" id="ex1-history-card" style="display:none;">
+      <p class="card-title">Observed results — all generations (Exercise 1)</p>
+      <table class="data-table" id="ex1-history-table">
+        <thead><tr><th>Gen</th><th>BB</th><th>Bb</th><th>bb</th><th>p (B freq)</th><th>q (b freq)</th></tr></thead>
+        <tbody id="ex1-history-body"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- EXERCISE 2 -->
+  <div class="section" id="sec-ex2">
+    <div class="warn-box">
+      <strong>Sampling without replacement — natural selection.</strong> White foxes (bb) are conspicuous to predators and do not reproduce.
+      When a bb pair is drawn, those beans are <em>permanently removed</em> from the pool. BB and Bb beans are also removed (not returned).
+      The next generation's gene pool is rebuilt using only the alleles from surviving (non-bb) individuals.
+    </div>
+
+    <div class="two-col">
+      <div>
+        <div class="card">
+          <p class="card-title">Gene pool</p>
+          <div class="bean-cup-wrap">
+            <div class="bean-cup" id="ex2-cup"></div>
+            <p class="pool-count-label" id="ex2-pool-count">100 alleles (50 B, 50 b)</p>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="card">
+          <p class="card-title">Generation <span id="ex2-gen-num">1</span></p>
+          <p class="gen-status">Individual <span id="ex2-ind-num">0</span> of 50</p>
+          <div class="progress-wrap"><div class="progress-bar" id="ex2-progress" style="width:0%"></div></div>
+          <div class="draw-panel">
+            <div class="drawn-beans" id="ex2-drawn">
+              <span style="font-size:13px;color:#999;">Press draw to pick 2 beans</span>
+            </div>
+            <div class="geno-label" id="ex2-geno-label"></div>
+            <div class="selection-note" id="ex2-selection-note"></div>
+            <button class="draw-btn" id="ex2-draw-btn" onclick="drawEx2()">Draw 2 beans</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <p class="card-title">Tally — generation <span id="ex2-gen-tally">1</span></p>
+          <div class="tally-row"><span class="tally-gt">BB</span><span class="tally-marks" id="ex2-tally-BB"></span><span class="tally-count" id="ex2-n-BB">0</span></div>
+          <div class="tally-row"><span class="tally-gt">Bb</span><span class="tally-marks" id="ex2-tally-Bb"></span><span class="tally-count" id="ex2-n-Bb">0</span></div>
+          <div class="tally-row"><span class="tally-gt">bb</span><span class="tally-marks" id="ex2-tally-bb"></span><span class="tally-count" id="ex2-n-bb">0</span></div>
+          <p class="note-text" style="margin-top:8px;">bb individuals do not contribute alleles to the next generation</p>
+        </div>
+      </div>
+    </div>
+
+    <div id="ex2-next-wrap" style="display:none;margin-bottom:1rem;">
+      <div class="success-box" id="ex2-gen-summary"></div>
+      <div class="btn-row">
+        <button class="next-btn" id="ex2-next-btn" onclick="nextGenEx2()">Next generation →</button>
+        <button class="reset-btn" onclick="initEx2()">Reset exercise 2</button>
+      </div>
+    </div>
+
+    <div class="card" id="ex2-history-card" style="display:none;">
+      <p class="card-title">Observed results — all generations (Exercise 2)</p>
+      <table class="data-table">
+        <thead><tr><th>Gen</th><th>BB</th><th>Bb</th><th>bb (eliminated)</th><th>p (B freq)</th><th>q (b freq)</th></tr></thead>
+        <tbody id="ex2-history-body"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ALL RESULTS -->
+  <div class="section" id="sec-results">
+    <div class="card">
+      <p class="card-title">Exercise 1 — With replacement (Hardy-Weinberg equilibrium)</p>
+      <p style="font-size:13px;color:#666;margin-bottom:0.75rem;">Expected: BB ≈ 12–13, Bb ≈ 25, bb ≈ 12–13, p ≈ 0.500, q ≈ 0.500 each generation</p>
+      <table class="data-table">
+        <thead><tr><th>Gen</th><th>BB</th><th>Bb</th><th>bb</th><th>p</th><th>q</th></tr></thead>
+        <tbody id="res1-body"><tr><td colspan="6" style="color:#aaa;font-size:13px;">Complete Exercise 1 to see results here</td></tr></tbody>
+      </table>
+    </div>
+    <div class="card">
+      <p class="card-title">Exercise 2 — Natural selection (bb eliminated each generation)</p>
+      <p style="font-size:13px;color:#666;margin-bottom:0.75rem;">Watch p increase and q decrease as white-fur alleles are removed from the gene pool</p>
+      <table class="data-table">
+        <thead><tr><th>Gen</th><th>BB</th><th>Bb</th><th>bb</th><th>p</th><th>q</th></tr></thead>
+        <tbody id="res2-body"><tr><td colspan="6" style="color:#aaa;font-size:13px;">Complete Exercise 2 to see results here</td></tr></tbody>
+      </table>
+    </div>
+    <div class="card">
+      <p class="card-title">Reflection questions</p>
+      <ol style="font-size:14px;color:#333;line-height:2;padding-left:1.25rem;">
+        <li>In Exercise 1, did p and q stay close to 0.50 across all 10 generations? What does this tell you about allele frequencies in a population at Hardy-Weinberg equilibrium?</li>
+        <li>In Exercise 2, how did p (frequency of B) change across generations? How did q (frequency of b) change?</li>
+        <li>In Exercise 2, did the bb genotype become less frequent over time? Explain why using the concept of natural selection.</li>
+        <li>Could the b allele ever be completely eliminated from the population? Why or why not? (Hint: think about heterozygotes.)</li>
+        <li>How does this simulation model what might happen to real fox populations when snow cover decreases due to climate change?</li>
+      </ol>
+    </div>
+  </div>
+</div>
+
+<script>
+const TOTAL_IND = 50;
+const MAX_GEN = 10;
+let ex1 = {};
+let ex2 = {};
+
+function switchTab(t) {
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.getElementById('sec-' + t).classList.add('active');
+  const btn = document.querySelector('[onclick="switchTab(\'' + t + '\')"]');
+  if (btn) btn.classList.add('active');
+}
+
+function renderCup(id, brownCount, whiteCount) {
+  const cup = document.getElementById(id);
+  if (!cup) return;
+  cup.innerHTML = '';
+  for (let i = 0; i < brownCount; i++) {
+    const b = document.createElement('span');
+    b.className = 'bean brown';
+    cup.appendChild(b);
+  }
+  for (let i = 0; i < whiteCount; i++) {
+    const b = document.createElement('span');
+    b.className = 'bean white';
+    cup.appendChild(b);
+  }
+}
+
+function tallyStr(n) {
+  if (n === 0) return '';
+  let s = '';
+  for (let i = 0; i < n; i++) {
+    if (i > 0 && i % 5 === 0) s += ' ';
+    s += (i % 5 === 4) ? '|' : '/';
+  }
+  return s;
+}
+
+function drawTwo(pool) {
+  if (pool.length < 2) return null;
+  const i1 = Math.floor(Math.random() * pool.length);
+  let i2 = Math.floor(Math.random() * pool.length);
+  while (i2 === i1) i2 = Math.floor(Math.random() * pool.length);
+  return [pool[i1], pool[i2]];
+}
+
+function genoFromPair(a, b) {
+  const count = [a, b].filter(x => x === 'B').length;
+  return count === 2 ? 'BB' : count === 1 ? 'Bb' : 'bb';
+}
+
+function calcFreqs(BB, Bb, bb) {
+  const totalAlleles = (BB + Bb + bb) * 2;
+  const Balleles = BB * 2 + Bb;
+  const balleles = bb * 2 + Bb;
+  const p = totalAlleles > 0 ? (Balleles / totalAlleles) : 0;
+  const q = totalAlleles > 0 ? (balleles / totalAlleles) : 0;
+  return { p: p.toFixed(3), q: q.toFixed(3) };
+}
+
+function initEx1() {
+  ex1 = { gen: 1, tally: { BB: 0, Bb: 0, bb: 0 }, drawn: 0, history: [] };
+  renderCup('ex1-cup', 50, 50);
+  document.getElementById('ex1-next-wrap').style.display = 'none';
+  document.getElementById('ex1-history-card').style.display = 'none';
+  document.getElementById('ex1-history-body').innerHTML = '';
+  document.getElementById('ex1-drawn').innerHTML = '<span style="font-size:13px;color:#999;">Press draw to pick 2 beans</span>';
+  document.getElementById('ex1-geno-label').textContent = '';
+  document.getElementById('ex1-draw-btn').disabled = false;
+  updateEx1UI();
+}
+
+function updateEx1UI() {
+  document.getElementById('ex1-gen-num').textContent = ex1.gen;
+  document.getElementById('ex1-gen-tally').textContent = ex1.gen;
+  document.getElementById('ex1-ind-num').textContent = ex1.drawn;
+  document.getElementById('ex1-progress').style.width = (ex1.drawn / TOTAL_IND * 100) + '%';
+  ['BB','Bb','bb'].forEach(function(g) {
+    document.getElementById('ex1-tally-' + g).textContent = tallyStr(ex1.tally[g]);
+    document.getElementById('ex1-n-' + g).textContent = ex1.tally[g];
+  });
+}
+
+function drawEx1() {
+  if (ex1.drawn >= TOTAL_IND) return;
+  var pool = [];
+  for (var i = 0; i < 50; i++) pool.push('B');
+  for (var i = 0; i < 50; i++) pool.push('b');
+  var pair = drawTwo(pool);
+  var a1 = pair[0] === 'B' ? 'brown' : 'white';
+  var a2 = pair[1] === 'B' ? 'brown' : 'white';
+  var geno = genoFromPair(pair[0], pair[1]);
+  ex1.tally[geno]++;
+  ex1.drawn++;
+  document.getElementById('ex1-drawn').innerHTML =
+    '<div class="drawn-bean ' + a1 + '"></div><div class="drawn-bean ' + a2 + '"></div>';
+  document.getElementById('ex1-geno-label').textContent = geno;
+  updateEx1UI();
+  if (ex1.drawn >= TOTAL_IND) {
+    document.getElementById('ex1-draw-btn').disabled = true;
+    var f = calcFreqs(ex1.tally.BB, ex1.tally.Bb, ex1.tally.bb);
+    document.getElementById('ex1-gen-summary').textContent =
+      'Generation ' + ex1.gen + ' complete! BB: ' + ex1.tally.BB + ', Bb: ' + ex1.tally.Bb + ', bb: ' + ex1.tally.bb + ' — p = ' + f.p + ', q = ' + f.q;
+    ex1.history.push({ gen: ex1.gen, BB: ex1.tally.BB, Bb: ex1.tally.Bb, bb: ex1.tally.bb, p: f.p, q: f.q });
+    updateEx1History();
+    document.getElementById('ex1-next-wrap').style.display = 'block';
+    document.getElementById('ex1-next-btn').disabled = ex1.gen >= MAX_GEN;
+    document.getElementById('ex1-history-card').style.display = 'block';
+    updateResultsTables();
+  }
+}
+
+function updateEx1History() {
+  var tbody = document.getElementById('ex1-history-body');
+  tbody.innerHTML = '';
+  ex1.history.forEach(function(row) {
+    var tr = document.createElement('tr');
+    tr.innerHTML = '<td>' + row.gen + '</td><td>' + row.BB + '</td><td>' + row.Bb + '</td><td>' + row.bb + '</td><td>' + row.p + '</td><td>' + row.q + '</td>';
+    tbody.appendChild(tr);
+  });
+}
+
+function nextGenEx1() {
+  if (ex1.gen >= MAX_GEN) return;
+  ex1.gen++;
+  ex1.tally = { BB: 0, Bb: 0, bb: 0 };
+  ex1.drawn = 0;
+  document.getElementById('ex1-next-wrap').style.display = 'none';
+  document.getElementById('ex1-draw-btn').disabled = false;
+  document.getElementById('ex1-drawn').innerHTML = '<span style="font-size:13px;color:#999;">Press draw to pick 2 beans</span>';
+  document.getElementById('ex1-geno-label').textContent = '';
+  renderCup('ex1-cup', 50, 50);
+  updateEx1UI();
+}
+
+function initEx2() {
+  ex2 = { gen: 1, brownInPool: 50, whiteInPool: 50, tally: { BB: 0, Bb: 0, bb: 0 }, drawn: 0, history: [] };
+  renderCup('ex2-cup', 50, 50);
+  document.getElementById('ex2-pool-count').textContent = '100 alleles (50 B, 50 b)';
+  document.getElementById('ex2-next-wrap').style.display = 'none';
+  document.getElementById('ex2-history-card').style.display = 'none';
+  document.getElementById('ex2-history-body').innerHTML = '';
+  document.getElementById('ex2-drawn').innerHTML = '<span style="font-size:13px;color:#999;">Press draw to pick 2 beans</span>';
+  document.getElementById('ex2-geno-label').textContent = '';
+  document.getElementById('ex2-selection-note').textContent = '';
+  document.getElementById('ex2-draw-btn').disabled = false;
+  updateEx2UI();
+}
+
+function updateEx2UI() {
+  document.getElementById('ex2-gen-num').textContent = ex2.gen;
+  document.getElementById('ex2-gen-tally').textContent = ex2.gen;
+  document.getElementById('ex2-ind-num').textContent = ex2.drawn;
+  document.getElementById('ex2-progress').style.width = (ex2.drawn / TOTAL_IND * 100) + '%';
+  ['BB','Bb','bb'].forEach(function(g) {
+    document.getElementById('ex2-tally-' + g).textContent = tallyStr(ex2.tally[g]);
+    document.getElementById('ex2-n-' + g).textContent = ex2.tally[g];
+  });
+  var total = ex2.brownInPool + ex2.whiteInPool;
+  document.getElementById('ex2-pool-count').textContent = total + ' alleles remaining (' + ex2.brownInPool + ' B, ' + ex2.whiteInPool + ' b)';
+  renderCup('ex2-cup', ex2.brownInPool, ex2.whiteInPool);
+}
+
+function drawEx2() {
+  if (ex2.drawn >= TOTAL_IND) return;
+  var pool = [];
+  for (var i = 0; i < ex2.brownInPool; i++) pool.push('B');
+  for (var i = 0; i < ex2.whiteInPool; i++) pool.push('b');
+  if (pool.length < 2) {
+    document.getElementById('ex2-selection-note').textContent = 'Pool exhausted — not enough alleles remaining!';
+    document.getElementById('ex2-selection-note').style.color = '#993C1D';
+    document.getElementById('ex2-draw-btn').disabled = true;
+    return;
+  }
+  var pair = drawTwo(pool);
+  var a1 = pair[0] === 'B' ? 'brown' : 'white';
+  var a2 = pair[1] === 'B' ? 'brown' : 'white';
+  var geno = genoFromPair(pair[0], pair[1]);
+  ex2.tally[geno]++;
+  ex2.drawn++;
+  document.getElementById('ex2-drawn').innerHTML =
+    '<div class="drawn-bean ' + a1 + '"></div><div class="drawn-bean ' + a2 + '"></div>';
+  document.getElementById('ex2-geno-label').textContent = geno;
+
+  var note = document.getElementById('ex2-selection-note');
+  if (geno === 'bb') {
+    ex2.whiteInPool = Math.max(0, ex2.whiteInPool - 2);
+    note.textContent = 'bb — white fur fox! Does not reproduce. Both white beans permanently removed.';
+    note.style.color = '#993C1D';
+  } else if (geno === 'BB') {
+    ex2.brownInPool = Math.max(0, ex2.brownInPool - 2);
+    note.textContent = 'BB — brown fur fox. Survives and reproduces. Beans removed (not returned).';
+    note.style.color = '#27500A';
+  } else {
+    ex2.brownInPool = Math.max(0, ex2.brownInPool - 1);
+    ex2.whiteInPool = Math.max(0, ex2.whiteInPool - 1);
+    note.textContent = 'Bb — brown fur fox. Survives and reproduces. Beans removed (not returned).';
+    note.style.color = '#27500A';
+  }
+  updateEx2UI();
+
+  if (ex2.drawn >= TOTAL_IND) {
+    document.getElementById('ex2-draw-btn').disabled = true;
+    var f = calcFreqs(ex2.tally.BB, ex2.tally.Bb, ex2.tally.bb);
+    document.getElementById('ex2-gen-summary').textContent =
+      'Generation ' + ex2.gen + ' complete! BB: ' + ex2.tally.BB + ', Bb: ' + ex2.tally.Bb + ', bb: ' + ex2.tally.bb + ' — p = ' + f.p + ', q = ' + f.q;
+    ex2.history.push({ gen: ex2.gen, BB: ex2.tally.BB, Bb: ex2.tally.Bb, bb: ex2.tally.bb, p: f.p, q: f.q });
+    updateEx2History();
+    document.getElementById('ex2-next-wrap').style.display = 'block';
+    document.getElementById('ex2-next-btn').disabled = ex2.gen >= MAX_GEN;
+    document.getElementById('ex2-history-card').style.display = 'block';
+    updateResultsTables();
+  }
+}
+
+function updateEx2History() {
+  var tbody = document.getElementById('ex2-history-body');
+  tbody.innerHTML = '';
+  ex2.history.forEach(function(row) {
+    var tr = document.createElement('tr');
+    tr.innerHTML = '<td>' + row.gen + '</td><td>' + row.BB + '</td><td>' + row.Bb + '</td><td>' + row.bb + '</td><td>' + row.p + '</td><td>' + row.q + '</td>';
+    tbody.appendChild(tr);
+  });
+}
+
+function nextGenEx2() {
+  if (ex2.gen >= MAX_GEN) return;
+  ex2.gen++;
+  var newBrown = ex2.tally.BB * 2 + ex2.tally.Bb;
+  var newWhite = ex2.tally.Bb;
+  var total = newBrown + newWhite;
+  if (total === 0) {
+    ex2.brownInPool = 100;
+    ex2.whiteInPool = 0;
+  } else {
+    var scale = 100 / total;
+    ex2.brownInPool = Math.round(newBrown * scale);
+    ex2.whiteInPool = 100 - ex2.brownInPool;
+  }
+  ex2.tally = { BB: 0, Bb: 0, bb: 0 };
+  ex2.drawn = 0;
+  document.getElementById('ex2-next-wrap').style.display = 'none';
+  document.getElementById('ex2-draw-btn').disabled = false;
+  document.getElementById('ex2-drawn').innerHTML = '<span style="font-size:13px;color:#999;">Press draw to pick 2 beans</span>';
+  document.getElementById('ex2-geno-label').textContent = '';
+  document.getElementById('ex2-selection-note').textContent = '';
+  updateEx2UI();
+}
+
+function updateResultsTables() {
+  if (ex1.history.length > 0) {
+    var r1 = document.getElementById('res1-body');
+    r1.innerHTML = '';
+    ex1.history.forEach(function(row) {
+      var tr = document.createElement('tr');
+      tr.innerHTML = '<td>' + row.gen + '</td><td>' + row.BB + '</td><td>' + row.Bb + '</td><td>' + row.bb + '</td><td>' + row.p + '</td><td>' + row.q + '</td>';
+      r1.appendChild(tr);
+    });
+  }
+  if (ex2.history.length > 0) {
+    var r2 = document.getElementById('res2-body');
+    r2.innerHTML = '';
+    ex2.history.forEach(function(row) {
+      var tr = document.createElement('tr');
+      tr.innerHTML = '<td>' + row.gen + '</td><td>' + row.BB + '</td><td>' + row.Bb + '</td><td>' + row.bb + '</td><td>' + row.p + '</td><td>' + row.q + '</td>';
+      r2.appendChild(tr);
+    });
+  }
+}
+
+renderCup('setup-cup', 50, 50);
+initEx1();
+initEx2();
+</script>
+</body>
+</html>
